@@ -108,3 +108,19 @@ reloadModule();
 assert.ok(registry.has("floorguard-card"));
 assert.equal(window.customCards.length,1);
 console.log("Passed registration, picker and bare YAML checks");
+
+const demo = new Card();
+demo.setConfig({temperature:"21,5",humidity:0,pressure:1013,
+  circuits:[{supply:32.5, return:"sensor.a", dew_point:-2.1},{}]});
+demo.hass={language:"de",states:{"sensor.a":{state:"28",attributes:{unit_of_measurement:"°C"}}}};
+assert.deepEqual(demo.fields.slice(0,6).map(([el])=>el.textContent),
+  ["21,5 °C*","0 %*","1013 hPa*","32,5 °C*","28 °C","-2,1 °C*"]);
+edit(2,"0");
+assert.equal(editor.result.circuits[0].supply,0);
+edit(2,"33,4");
+assert.equal(editor.result.circuits[0].supply,33.4);
+edit(2,"sensor.a");
+assert.equal(editor.result.circuits[0].supply,"sensor.a");
+edit(2,"");
+assert.equal(editor.result.circuits[0].supply,undefined);
+console.log("Passed mixed test readings and live entity checks");
