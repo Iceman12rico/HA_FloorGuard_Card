@@ -1,0 +1,44 @@
+# FloorGuard Card
+
+Free, manufacturer-independent Home Assistant dashboard module. Read-only. No build, broker credentials, account with a vendor or network requests required by the card.
+
+## Install
+
+1. Copy floorguard-card.js into /config/www/ in Home Assistant. If you just created www, restart Home Assistant.
+2. In dashboard resources add /local/floorguard-card.js as a JavaScript module. Reload the browser.
+3. Edit a dashboard, add FloorGuard and choose a device or leave Manual selected. Review the assignments before saving. For narrow cards, scroll horizontally to see additional circuits.
+
+## Device setup
+
+Select one device to fill matching sensors from its Home Assistant registry entries. The editor checks sensor IDs and friendly names. Use one device per manifold. Suggested entity suffixes for future firmware or DIY integrations (independent of MQTT topics):
+
+- room_temperature, room_humidity, room_pressure
+- circuit_01_supply, circuit_01_return, circuit_01_dew_point
+- Repeat for consecutive circuit numbers up to 12.
+
+The prefix can vary. German terms such as Vorlauf, Rücklauf and Taupunkt also work. The highest matched circuit number sets the initial count for a blank configuration. Ambiguous or unrecognized readings require manual review. IDs are saved at setup. To refresh after adding sensors, switch to Manual and select the device again. This clears automatic entries while retaining manual overrides. Reducing the circuit count removes trailing mappings.
+
+## Manual setup
+
+Choose 2–12 circuits. Enter any numeric entity IDs, including entities from different devices. Leave the name blank to show the circuit number. Missing or unavailable readings display a dash. Dew points must be supplied by entities. A single shared room dew point may be assigned to several circuits. No water flow is inferred.
+
+Minimal YAML example with illustrative IDs:
+
+```yaml
+type: custom:floorguard-card
+temperature: sensor.room_temperature
+humidity: sensor.room_humidity
+pressure: sensor.room_pressure
+circuits:
+  - name: Kitchen
+    supply: sensor.kitchen_supply
+    return: sensor.kitchen_return
+    dew_point: sensor.room_dew_point
+  - supply: sensor.hall_supply
+    return: sensor.hall_return
+    dew_point: sensor.room_dew_point
+```
+
+## Verification
+
+Run node test.cjs with Node 20 or newer. Tests use simulated entities and a minimal DOM substitute. Verify actual rendering, picker behavior and readings on your Home Assistant installation before deployment.
