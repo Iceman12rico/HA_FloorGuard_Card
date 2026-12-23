@@ -1,0 +1,265 @@
+// FloorGuard • standalone Home Assistant dashboard module
+const climate = ["temperature", "humidity", "pressure"];
+const readings = ["supply", "return", "dew_point"];
+const labels = {
+  en: ["Room temperature", "Humidity", "Pressure", "Supply", "Return", "Dew point", "Circuits", "Name", "Circuit"],
+  de: ["Raumtemperatur", "Luftfeuchte", "Luftdruck", "Vorlauf", "Rücklauf", "Taupunkt", "Heizkreise", "Name", "Heizkreis"]
+};
+const language = hass => hass?.language?.startsWith("de") ? "de" : "en";
+const number = i => String(i + 1).padStart(2, "0");
+const defaults = () => ({ type: "custom:floorguard-card", circuits: Array.from({length: 5}, () => ({})) });
+function validate(config) {
+  const list = config?.circuits;
+  if (!Array.isArray(list) || list.length < 2 || list.length > 12 ||
+      list.some(c => !c || typeof c !== "object" || Array.isArray(c))) {
+    throw Error("FloorGuard requires 2–12 circuit objects.");
+  }
+  return config;
+}
+function format(hass, id) {
+  const entity = hass?.states?.[id];
+  const value = entity?.state;
+  if (!value?.trim() || !Number.isFinite(Number(value))) return "—";
+  if (hass.formatEntityState) return hass.formatEntityState(entity);
+  return [value, entity.attributes?.unit_of_measurement].filter(Boolean).join(" ");
+}
+
+const style = `
+:host {display:block; min-width:0; color:var(--primary-text-color, #edf5ff)}
+ha-card {display:block; background:transparent; box-shadow:none; border:none; padding:8px; container-type:inline-size}
+header,.metric {display:flex; align-items:center; gap:5px}
+header {justify-content:space-between; flex-wrap:wrap; padding:6px 0 15px;
+ border-bottom:1px solid var(--divider-color,#788797); margin-bottom:16px;
+ font-size:clamp(12px,3.2cqw,20px)}
+strong {font-size:1.35em; font-weight:500}
+ha-icon {--mdc-icon-size:1.12em}
+.metric:nth-child(3) ha-icon {color:#64bafa}
+.scroll {overflow-x:auto}
+.grid {box-sizing:border-box; position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(var(--n),1fr);
+ font-variant-numeric:tabular-nums; font-size:clamp(13px,2.6cqw,20px); padding:0 10px}
+.grid:before {content:""; position:absolute; inset:0 0 4.8em; background:#1b2936;
+ border:3px solid #637788; border-bottom:none; border-radius:4px 4px 12px 12px; z-index:-3}
+.grid:after {content:""; position:absolute; inset:auto 0 0; height:2.55em; background:#193039; border-radius:10px; z-index:-1}
+section {min-width:0; display:grid; text-align:center; grid-template-rows:3em 2em 3.6em 2em 3.6em 3em 2.55em}
+.name {align-self:center; color:#c0d0dd; font-size:.9em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 3px}
+.bar {position:relative; align-self:center; height:1.25em; background:linear-gradient(#688091,#cedbe2 29%,var(--tone) 30% 52%,#9fb5c5 53%,#536676)}
+.hot {--tone:#ff9979; --x:30%}
+.cold {--tone:#78c8ff; --x:70%}
+.bar:before,.bar:after {content:""; position:absolute; left:var(--x); transform:translateX(-50%)}
+.bar:before {width:1.12em; height:.72em; bottom:100%; border-radius:4px 4px 0 0; background:var(--tone); box-shadow:inset 0 -.3em #9db1c1}
+.bar:after {width:.6em; top:100%; height:var(--pipe,12.7em); z-index:-2;
+ background:linear-gradient(90deg,#849aad 30%,#c2d3df 30% 50%,#849aad 50%); border-top:.6em solid #a2b5c3}
+.cold.bar {--pipe:7.1em}
+.value {place-self:center; color:var(--tone); background:#243748; border-radius:7px; padding:.3em .35em;
+ max-width:100%; box-sizing:border-box; overflow-wrap:anywhere}
+.dew {grid-row:7; align-self:center; color:#82ddc9; font-size:.92em}
+@container(max-width:430px){strong {width:100%; margin-bottom:5px}}
+`;
+class FloorGuard extends HTMLElement {
+  static getStubConfig() { return defaults(); }
+  static getConfigElement() { return document.createElement("floorguard-editor"); }
+  constructor() { super(); this.attachShadow({mode:"open"}); }
+  getCardSize() { return 7; }
+  setConfig(config) {
+    this.config = validate(config);
+    this.shadowRoot.innerHTML = `<style>${style}</style><ha-card>
+      <header><strong>FloorGuard</strong>${["thermometer","water-percent","gauge"].map(icon =>
+        `<span class="metric"><ha-icon icon="mdi:${icon}"></ha-icon><span></span></span>`).join("")}</header>
+      <div class="scroll"><div class="grid"></div></div></ha-card>`;
+    const grid = this.shadowRoot.querySelector(".grid");
+    grid.style.setProperty("--n",config.circuits.length);
+    grid.style.minWidth = config.circuits.length * 82 + 20 + "px";
+    this.fields = climate.map((k,i) => [this.shadowRoot.querySelectorAll(".metric span")[i],config[k],i]);
+    config.circuits.forEach((c,i) => {
+      const col = document.createElement("section");
+      col.innerHTML = `<div class="name"></div><div class="bar hot"></div><div class="value hot"></div>
+        <div class="bar cold"></div><div class="value cold"></div><div class="dew"><ha-icon icon="mdi:water-thermometer-outline"></ha-icon> <span></span></div>`;
+      const title = col.querySelector(".name");
+      title.textContent = title.title = String(c.name ?? "").trim() || number(i);
+      grid.append(col);
+      col.querySelectorAll(".value,.dew span").forEach((el,j) => this.fields.push([el,c[readings[j]],j+3]));
+    });
+    this.refresh();
+  }
+  set hass(hass) { this._hass = hass; this.refresh(); }
+  refresh() {
+    const words = labels[language(this._hass)];
+    for (const [el,id,index] of this.fields || []) {
+      const text = format(this._hass,id);
+      if (text !== el.textContent) el.textContent = text;
+      el.title = words[index];
+      el.setAttribute("aria-label", words[index] + " " + text);
+    }
+  }
+}
+
+// Device discovery is editor-only. Store explicit entity IDs for dashboard use.
+function discover(hass, device) {
+
+  const candidates = new Map();
+  const roles = {supply:"supply",vorlauf:"supply",return:"return",ruecklauf:"return",
+    rucklauf:"return",dew_point:"dew_point",dewpoint:"dew_point",taupunkt:"dew_point",
+    temperature:"temperature",temperatur:"temperature",humidity:"humidity",
+    luftfeuchte:"humidity",luftfeuchtigkeit:"humidity",pressure:"pressure",luftdruck:"pressure"};
+  for (const [id,entry] of Object.entries(hass.entities || {})) {
+    if (!id.startsWith("sensor.") || entry.device_id !== device || !hass.states[id]) continue;
+
+    const matches = new Set();
+    for (const raw of [id.slice(7),hass.states[id].attributes?.friendly_name]) {
+      if (!raw) continue;
+      const key = raw.toLowerCase().replaceAll("ü","ue").replace(/[^a-z0-9]+/g,"_").replace(/_+$/,"");
+      const room = key.match(/(?:^|_)(?:room|ambient|raum)_?(temperature|temperatur|humidity|luftfeuchte|luftfeuchtigkeit|pressure|luftdruck)$/);
+      if (room) matches.add(roles[room[1]]);
+      const role = "(supply|return|vorlauf|ruecklauf|rucklauf|dew_point|dewpoint|taupunkt)";
+      const prefix = "(?:^|_)(?:(?:circuit|kreis|heizkreis|loop)_?)?";
+      const left = key.match(new RegExp(prefix+"(0?[1-9]|1[0-2])_"+role+"(?:_temperature)?$"));
+      const right = key.match(new RegExp(prefix+role+"(?:_temperature)?_(0?[1-9]|1[0-2])$"));
+      if (left) matches.add(Number(left[1])+"."+roles[left[2]]);
+      if (right) matches.add(Number(right[2])+"."+roles[right[1]]);
+    }
+    for (const key of matches) {
+      const ids = candidates.get(key) || [];
+      ids.push(matches.size === 1 ? id : null);
+      candidates.set(key,ids);
+    }
+  }
+  const result = {};
+  for (const [key,ids] of candidates) if (ids.length === 1 && ids[0]) result[key]=ids[0];
+  return result;
+}
+
+class FloorGuardEditor extends HTMLElement {
+  constructor() { super(); this.attachShadow({mode:"open"}); }
+  setConfig(config) {
+    validate(config);
+    if (JSON.stringify(this.config) === JSON.stringify(config)) return;
+    this.config = structuredClone(config);
+    this.draw();
+  }
+  set hass(hass) {
+    const redraw = !this._hass || (!this._hass.entities && hass.entities) || language(hass) !== language(this._hass);
+    this._hass = hass;
+    if (redraw) this.draw();
+  }
+  emit() {
+    this.dispatchEvent(new CustomEvent("config-changed", {
+      bubbles:true, composed:true, detail:{config:structuredClone(this.config)}
+    }));
+  }
+  draw() {
+    if (!this.config || !this._hass) return;
+    const root = this.shadowRoot;
+    const words = labels[language(this._hass)];
+    root.innerHTML = `<style>
+      label {display:grid; gap:4px; margin:10px 0}
+      input,select {font:inherit; color:inherit; background:var(--card-background-color,white);
+       border:1px solid var(--divider-color,#888); border-radius:6px; padding:10px; min-width:0}
+      summary {cursor:pointer; padding:12px 0}
+      details {border-top:1px solid var(--divider-color,#888)}
+    </style><datalist id="entities"></datalist>`;
+    const list = root.querySelector("datalist");
+    Object.keys(this._hass.states).filter(k => k.startsWith("sensor.")).sort().forEach(id => {
+      list.append(new Option(this._hass.states[id].attributes?.friendly_name || id,id));
+    });
+    const field = (parent,text,tag="input") => {
+      const label = document.createElement("label");
+      label.textContent = text;
+      const input = document.createElement(tag);
+      label.append(input);
+      parent.append(label);
+      return input;
+    };
+    const de = language(this._hass) === "de";
+    const picker = field(root,de ? "Gerät" : "Device","select");
+    picker.add(new Option(de ? "Manuell" : "Manual",""));
+    const devices = this._hass.devices || {};
+    const ids = new Set(Object.entries(this._hass.entities || {})
+      .filter(([id,e]) => id.startsWith("sensor.") && e.device_id && this._hass.states[id])
+      .map(([,e]) => e.device_id));
+    if (this.config.device_id) ids.add(this.config.device_id);
+    const display = id => devices[id]?.name_by_user || devices[id]?.name || id;
+    for (const id of [...ids].sort((a,b)=>display(a).localeCompare(display(b)))) {
+      picker.add(new Option(display(id)+" · "+id.slice(-6),id));
+    }
+    picker.value = this.config.device_id || "";
+    picker.onchange = () => {
+      const device = picker.value;
+      const cfg = this.config;
+      // Preserve manual overrides, even when changing device.
+      for (const [path,id] of Object.entries(cfg.auto || {})) {
+        const [n,k] = path.split(".");
+        const obj = k ? cfg.circuits[Number(n)-1] : cfg;
+        if (obj && [...climate,...readings].includes(k || n) && obj[k || n] === id) delete obj[k || n];
+      }
+      delete cfg.auto;
+      delete cfg.device_id;
+      if (device) {
+        cfg.device_id = device;
+        cfg.auto = {};
+        const found = discover(this._hass,device);
+        const max = Math.max(0,...Object.keys(found).map(p=>parseInt(p,10)||0));
+        if (max >= 2 && cfg.circuits.every(c=>!Object.keys(c).length)) {
+          cfg.circuits = Array.from({length:max},()=>({}));
+        }
+        while (cfg.circuits.length < max) cfg.circuits.push({});
+        for (const [path,id] of Object.entries(found)) {
+          const [n,k] = path.split(".");
+          const obj = k ? cfg.circuits[Number(n)-1] : cfg;
+          if (!obj[k || n]) cfg.auto[path] = obj[k || n] = id;
+        }
+      }
+      this.draw();
+      this.emit();
+    };
+    if (this.config.device_id) {
+      const note = document.createElement("small");
+      const assigned = Object.keys(this.config.auto || {}).length;
+      note.textContent = de ? assigned+" automatisch zugeordnet. Bitte prüfen und ergänzen." :
+        assigned+" automatically matched. Review assignments and fill any gaps.";
+      root.append(note);
+    }
+    const count = field(root,words[6],"select");
+    for (let i=2;i<=12;i++) count.add(new Option(String(i),String(i)));
+    const circuits = this.config.circuits;
+    count.value = circuits.length;
+    count.onchange = () => {
+      const n = Number(count.value);
+      while (circuits.length < n) circuits.push({});
+      circuits.length = n;
+      for (const path of Object.keys(this.config.auto || {})) {
+        if (parseInt(path,10)>n) delete this.config.auto[path];
+      }
+      this.draw();
+      this.emit();
+    };
+    const bind = (parent,obj,key,text,placeholder) => {
+      const input = field(parent,text);
+      input.value = obj[key] || "";
+      input.placeholder = placeholder || "sensor.…";
+      if (!placeholder) input.setAttribute("list","entities");
+      input.onchange = () => {
+        const path = obj === this.config ? key : (circuits.indexOf(obj)+1)+"."+key;
+        if (this.config.auto) delete this.config.auto[path];
+        if (input.value.trim()) obj[key] = input.value.trim();
+        else delete obj[key];
+        this.emit();
+      };
+    };
+    climate.forEach((key,i) => bind(root,this.config,key,words[i]));
+    circuits.forEach((c,i) => {
+      const panel = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = words[8] + " " + number(i);
+      panel.append(summary);
+      root.append(panel);
+      bind(panel,c,"name",words[7],number(i));
+      readings.forEach((key,j) => bind(panel,c,key,words[j+3]));
+    });
+  }
+}
+if (!customElements.get("floorguard-card")) {
+  customElements.define("floorguard-editor",FloorGuardEditor);
+  customElements.define("floorguard-card",FloorGuard);
+  (window.customCards ||= []).push({type:"floorguard-card", name:"FloorGuard", preview:true,
+    description:"Underfloor heating manifold · 2–12 circuits"});
+}
