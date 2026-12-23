@@ -2,7 +2,7 @@
 
 Compare supply and return temperatures across **2–12 underfloor heating circuits** on one Home Assistant dashboard. Each column represents one loop, so you can see which rooms return cooler water at a glance.
 
-![Five heating circuits with orange supply, blue return and green dew point readings](https://raw.githubusercontent.com/Iceman12rico/HA_FloorGuard_Card/main/preview.svg)
+![Five heating circuits with red supply, blue return and green dew point readings](https://raw.githubusercontent.com/Iceman12rico/HA_FloorGuard_Card/main/preview.svg)
 
 *Illustration with sample readings. The header shows room temperature, relative humidity and air pressure.*
 
@@ -20,9 +20,11 @@ Compare supply and return temperatures across **2–12 underfloor heating circui
 
 ## Read the manifold
 
-- **Orange** shows the water temperature going into each loop.
-- **Blue** shows the temperature coming back. In the example, the kitchen drops from 33.1 °C to 27.3 °C.
+- **Red supply pipes** carry water from right to left along the upper rail and down into each loop. The warm-colored numbers show supply temperatures.
+- **Blue return pipes** lead up from each loop and to the right along the lower rail. The blue numbers show return temperatures. In the example, the kitchen drops from 33.1 °C to 27.3 °C.
 - **Mint** shows the dew point supplied by your sensors. In cooling mode, compare it with the pipe temperatures to see how close they are to the dew point.
+
+The moving highlights illustrate the pipe directions only. They do not measure flow or indicate whether a pump is running. Enable reduced motion on your device to stop the animation.
 
 Hover over a column or focus it with the keyboard to follow one circuit. A reading briefly brightens when it changes, unless you prefer reduced motion. A dash means the reading is missing or unavailable. On narrow screens, scroll sideways to see every circuit.
 
