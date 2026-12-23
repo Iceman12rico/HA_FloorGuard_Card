@@ -1,0 +1,79 @@
+// Minimal DOM test doubles for the standalone module. Run with node test.cjs.
+const assert = require("node:assert/strict");
+const registry = new Map();
+global.window = {};
+global.customElements = {define:(k,v)=>registry.set(k,v),get:k=>registry.get(k)};
+global.CustomEvent = class {constructor(type,opts){Object.assign(this,opts)}};
+global.Option = class {};
+class Element {
+  children = [];
+  style = {setProperty(){}};
+  setAttribute(){}
+  attachShadow(){this.shadowRoot=new Element()}
+  set innerHTML(html){this.children=[]; this.html=html}
+  append(el){this.children.push(el)}
+  add(el){this.append(el)}
+  querySelector(k){return this[k] ||= new Element()}
+  querySelectorAll(){return [new Element(),new Element(),new Element()]}
+  dispatchEvent(e){this.result=e.detail.config}
+}
+global.HTMLElement=Element;
+global.document={createElement:k=>new (registry.get(k)||Element)()};
+require("./floorguard-card.js");
+const Card=registry.get("floorguard-card");
+const hass={language:"de",states:{"sensor.a":{state:"32.7",attributes:{unit_of_measurement:"°C"}}}};
+const card=new Card();
+card.hass=hass;
+const editor=Card.getConfigElement();
+editor.setConfig(Card.getStubConfig());
+editor.hass=hass;
+const controls=()=>editor.shadowRoot.children;
+const input=(el,v)=>{el.value=v;el.onchange()};
+const edit=(index,v)=>input(controls()[5].children[index].children[0],v);
+edit(1,"Kitchen");
+edit(2,"sensor.a");
+edit(4,"sensor.missing");
+for (const n of [5,8,12,2]) {
+  input(controls()[1].children[0],String(n));
+  card.setConfig(editor.result);
+  assert.equal(card.fields.length,3+3*n);
+  assert.equal(card.fields[3][0].textContent,"32.7 °C");
+  assert.equal(card.fields[5][0].textContent,"—");
+  const cols=card.shadowRoot.querySelector(".grid").children.slice(-n);
+  assert.equal(cols[0][".name"].textContent,"Kitchen");
+  assert.equal(cols[1][".name"].textContent,"02");
+}
+edit(1,"");
+card.setConfig(editor.result);
+assert.equal(card.shadowRoot.querySelector(".grid").children.at(-2)[".name"].textContent,"01");
+hass.states["sensor.a"].state="unavailable";
+card.hass=hass;
+assert.equal(card.fields[3][0].textContent,"—");
+for(const n of [1,13]) assert.throws(()=>card.setConfig({circuits:Array(n).fill({})}));
+console.log("Passed editor and sensor checks");
+const auto=Card.getConfigElement();
+auto.setConfig(Card.getStubConfig());
+const states={}, entities={};
+function add(key,device_id="A"){
+  states["sensor."+key]={state:"20",attributes:{}};
+  entities["sensor."+key]={device_id};
+}
+for(let n=1;n<=8;n++) for(const role of ["supply","return","dew_point"]) add("fg_circuit_"+n+"_"+role);
+for(const k of ["temperature","humidity","pressure"]) add("fg_room_"+k);
+add("other_return_1","B");
+add("duplicate_supply_2");
+auto.hass={entities,states};
+const choose=id=>input(auto.shadowRoot.children[0].children[0],id);
+choose("A");
+assert.equal(auto.result.circuits.length,8);
+assert.equal(auto.result.circuits[1].supply,undefined);
+assert.equal(auto.result.circuits[0].return,"sensor.fg_circuit_1_return");
+assert.equal(auto.result.circuits[7].dew_point,"sensor.fg_circuit_8_dew_point");
+assert.equal(auto.result.pressure,"sensor.fg_room_pressure");
+assert.equal(Object.keys(auto.result.auto).length,26);
+input(auto.shadowRoot.children[6].children[2].children[0],"sensor.custom");
+choose("B");
+assert.equal(auto.result.circuits[0].supply,"sensor.custom");
+assert.equal(auto.result.circuits[0].return,"sensor.other_return_1");
+assert.equal(auto.result.pressure,undefined);
+console.log("Passed device discovery, ambiguity and override checks");
