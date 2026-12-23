@@ -19,7 +19,19 @@ function validate(config) {
   }
   return config;
 }
-function format(hass, id) {
+// Numeric literals are local display values only. Never write to HA states.
+function fixedValue(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string" || !/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value.trim())) return null;
+  const n = Number(value.trim().replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+function format(hass, id, index) {
+  const fixed = fixedValue(id);
+  if (fixed !== null) {
+    const unit = index === 1 ? "%" : index === 2 ? "hPa" : "°C";
+    return fixed.toLocaleString(language(hass), {useGrouping:false}) + " " + unit + "*";
+  }
   const entity = hass?.states?.[id];
   const value = entity?.state;
   if (!value?.trim() || !Number.isFinite(Number(value))) return "—";
@@ -89,10 +101,11 @@ class FloorGuard extends HTMLElement {
   refresh() {
     const words = labels[language(this._hass)];
     for (const [el,id,index] of this.fields || []) {
-      const text = format(this._hass,id);
+      const text = format(this._hass,id,index);
       if (text !== el.textContent) el.textContent = text;
-      el.title = words[index];
-      el.setAttribute("aria-label", words[index] + " " + text);
+      el.title = words[index] + (fixedValue(id) === null ? "" :
+        language(this._hass) === "de" ? " · Testwert" : " · Test value");
+      el.setAttribute("aria-label", el.title + " " + text);
     }
   }
 }
@@ -174,6 +187,10 @@ class FloorGuardEditor extends HTMLElement {
       return input;
     };
     const de = language(this._hass) === "de";
+    const hint = document.createElement("small");
+    hint.textContent = de ? "* Testwert statt Entität eingeben (°C, %, hPa). Zum Beenden ersetzen oder löschen." :
+      "* Enter a test number instead of an entity (°C, %, hPa). Replace or clear to end the test.";
+
     const picker = field(root,de ? "Gerät" : "Device","select");
     picker.add(new Option(de ? "Manuell" : "Manual",""));
     const devices = this._hass.devices || {};
@@ -185,6 +202,7 @@ class FloorGuardEditor extends HTMLElement {
     for (const id of [...ids].sort((a,b)=>display(a).localeCompare(display(b)))) {
       picker.add(new Option(display(id)+" · "+id.slice(-6),id));
     }
+    picker.parentElement?.append(hint);
     picker.value = this.config.device_id || "";
     picker.onchange = () => {
       const device = picker.value;
@@ -238,13 +256,13 @@ class FloorGuardEditor extends HTMLElement {
     };
     const bind = (parent,obj,key,text,placeholder) => {
       const input = field(parent,text);
-      input.value = obj[key] || "";
-      input.placeholder = placeholder || "sensor.…";
+      input.value = obj[key] ?? "";
+      input.placeholder = placeholder || (de ? "sensor.… oder Testwert" : "sensor.… or test value");
       if (!placeholder) input.setAttribute("list","entities");
       input.onchange = () => {
         const path = obj === this.config ? key : (circuits.indexOf(obj)+1)+"."+key;
         if (this.config.auto) delete this.config.auto[path];
-        if (input.value.trim()) obj[key] = input.value.trim();
+        if (input.value.trim()) obj[key] = placeholder ? input.value.trim() : (fixedValue(input.value) ?? input.value.trim());
         else delete obj[key];
         this.emit();
       };
@@ -277,4 +295,4 @@ const metadata = {
 const existing = cards.findIndex(item => item?.type === cardType);
 if (existing < 0) cards.push(metadata);
 else cards[existing] = metadata;
-console.info("[FloorGuard 0.1.1] Card and editor registered");
+console.info("[FloorGuard 0.1.2] Card and editor registered");
