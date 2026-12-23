@@ -2,11 +2,23 @@
 
 Free, manufacturer-independent Home Assistant dashboard module. Read-only. No build, broker credentials, account with a vendor or network requests required by the card.
 
-## Install
+<!-- ha-marketplace:exclude-start -->
+
+## Install through Marketplace (Home Assistant 2026.11+)
+
+[![Open FloorGuard in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Iceman12rico&repository=HA_FloorGuard_Card&category=plugin)
+
+1. Open the link, choose your Home Assistant instance and confirm adding this custom repository as a dashboard plugin.
+2. Install FloorGuard. If you previously added a FloorGuard resource manually, remove only that old CDN or manual resource after installation. Keep the Marketplace-managed entry.
+3. Reload your dashboard and choose **Add card → FloorGuard**. Use the test readings below if you have no sensors yet.
+
+## Alternative manual installation
 
 1. Copy floorguard-card.js into /config/www/ in Home Assistant. If you just created www, restart Home Assistant.
 2. In dashboard resources add /local/floorguard-card.js as a JavaScript module. Reload the browser.
 3. Edit a dashboard, add FloorGuard and choose a device or leave Manual selected. Review the assignments before saving. For narrow cards, scroll horizontally to see additional circuits.
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Device setup
 
