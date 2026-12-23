@@ -52,22 +52,28 @@ ha-icon {--mdc-icon-size:1.12em}
 .scroll {overflow-x:auto}
 .grid {box-sizing:border-box; position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(var(--n),1fr);
  font-variant-numeric:tabular-nums; font-size:clamp(13px,2.6cqw,20px); padding:0 10px}
-.grid:before {content:""; position:absolute; inset:0 0 4.8em; background:#1b2936;
- border:3px solid #637788; border-bottom:none; border-radius:4px 4px 12px 12px; z-index:-3}
-.grid:after {content:""; position:absolute; inset:auto 0 0; height:2.55em; background:#193039; border-radius:10px; z-index:-1}
-section {min-width:0; display:grid; text-align:center; grid-template-rows:3em 2em 3.6em 2em 3.6em 3em 2.55em}
+.grid:before {content:""; position:absolute; inset:0 0 4.8em; background:linear-gradient(180deg,#1c3043,#101f30 42%,#0d1928);
+ border:1px solid #52687d; box-shadow:inset 0 2px 0 #7990a533,inset 0 0 12px #02091688; border-bottom:none; border-radius:4px 4px 12px 12px; z-index:-3}
+.grid:after {content:""; position:absolute; inset:auto 0 0; height:2.55em; background:linear-gradient(110deg,#11343e,#10292f); border-radius:10px; z-index:-1}
+section {min-width:0; grid-template-columns:minmax(0,1fr); display:grid; text-align:center; grid-template-rows:3em 2em 3.6em 2em 3.6em 3em 2.55em}
 .name {align-self:center; color:#c0d0dd; font-size:.9em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 3px}
-.bar {position:relative; align-self:center; height:1.25em; background:linear-gradient(#688091,#cedbe2 29%,var(--tone) 30% 52%,#9fb5c5 53%,#536676)}
+.bar {position:relative; align-self:center; height:1.25em; background:linear-gradient(#455c72,#d1dfed 15%,#8096ab 32%,#25364a 38%,var(--tone) 42% 55%,#2c435a 60%,#6f859c 85%,#263849)}
 .hot {--tone:#ff9979; --x:30%}
 .cold {--tone:#78c8ff; --x:70%}
 .bar:before,.bar:after {content:""; position:absolute; left:var(--x); transform:translateX(-50%)}
 .bar:before {width:1.12em; height:.72em; bottom:100%; border-radius:4px 4px 0 0; background:var(--tone); box-shadow:inset 0 -.3em #9db1c1}
 .bar:after {width:.6em; top:100%; height:var(--pipe,12.7em); z-index:-2;
- background:linear-gradient(90deg,#849aad 30%,#c2d3df 30% 50%,#849aad 50%); border-top:.6em solid #a2b5c3}
+ background:linear-gradient(90deg,#415567,#95adbf 16%,var(--tone) 42% 60%,#586e86 86%,#25354a); box-shadow:0 0 .65em color-mix(in srgb,var(--tone) 18%,transparent); border-top:.6em solid #a2b5c3}
 .cold.bar {--pipe:7.1em}
-.value {place-self:center; color:var(--tone); background:#243748; border-radius:7px; padding:.3em .35em;
+.value {place-self:center; color:var(--tone); background:#122133; border:1px solid color-mix(in srgb,var(--tone) 50%,transparent);
+ box-shadow:0 0 1em color-mix(in srgb,var(--tone) 12%,transparent),inset 0 0 .8em color-mix(in srgb,var(--tone) 9%,transparent);
+ font-weight:600; position:relative; border-radius:7px; padding:.3em .35em;
  max-width:100%; box-sizing:border-box; overflow-wrap:anywhere}
 .dew {grid-row:7; align-self:center; color:#82ddc9; font-size:.92em}
+strong:before {content:""; display:inline-block; width:.18em; height:.85em; border-radius:1em;
+ background:linear-gradient(#ff9979 46%,transparent 46% 54%,#78c8ff 54%); margin-right:.35em}
+section:is(:hover,:focus-visible) {background:#9cdcff0c; outline:1px solid #8fcfff55; outline-offset:-1px; border-radius:9px}
+section:is(:hover,:focus-visible) .name {color:white}
 @container(max-width:430px){strong {width:100%; margin-bottom:5px}}
 `;
 class FloorGuard extends HTMLElement {
@@ -92,6 +98,8 @@ class FloorGuard extends HTMLElement {
         <div class="bar cold"></div><div class="value cold"></div><div class="dew"><ha-icon icon="mdi:water-thermometer-outline"></ha-icon> <span></span></div>`;
       const title = col.querySelector(".name");
       title.textContent = title.title = String(c.name ?? "").trim() || number(i);
+      col.tabIndex = 0;
+      col.setAttribute("aria-label", title.textContent);
       grid.append(col);
       col.querySelectorAll(".value,.dew span").forEach((el,j) => this.fields.push([el,c[readings[j]],j+3]));
     });
@@ -102,7 +110,13 @@ class FloorGuard extends HTMLElement {
     const words = labels[language(this._hass)];
     for (const [el,id,index] of this.fields || []) {
       const text = format(this._hass,id,index);
-      if (text !== el.textContent) el.textContent = text;
+      if (text !== el.textContent) {
+        const changed = el.textContent && el.textContent !== "—" && text !== "—";
+        el.textContent = text;
+        if (changed && el.animate && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+          el.animate([{filter:"brightness(1.55)"}, {filter:"brightness(1)"}], {duration:650});
+        }
+      }
       el.title = words[index] + (fixedValue(id) === null ? "" :
         language(this._hass) === "de" ? " · Testwert" : " · Test value");
       el.setAttribute("aria-label", el.title + " " + text);
@@ -295,4 +309,4 @@ const metadata = {
 const existing = cards.findIndex(item => item?.type === cardType);
 if (existing < 0) cards.push(metadata);
 else cards[existing] = metadata;
-console.info("[FloorGuard 0.1.2] Card and editor registered");
+console.info("[FloorGuard 0.2.0] Card and editor registered");
