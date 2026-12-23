@@ -42,3 +42,20 @@ circuits:
 ## Verification
 
 Run node test.cjs with Node 20 or newer. Tests use simulated entities and a minimal DOM substitute. Verify actual rendering, picker behavior and readings on your Home Assistant installation before deployment.
+
+## Test readings (0.1.2)
+
+Type a number without units in any sensor field. Both 33.2 and 33,2 work in the editor. In YAML use a decimal point. Fixed readings show an asterisk and use °C, % or hPa. They are saved with the card and replace that field's entity until you change it back. To preserve your existing mappings, test in a new card or cancel the edit without saving. No device or Home Assistant state is changed.
+
+```yaml
+type: custom:floorguard-card
+temperature: 21.5
+humidity: 50
+pressure: 1013
+circuits:
+  - {supply: 33.2, return: 28.1, dew_point: 10.6}
+  - {supply: 33.1, return: 27.3, dew_point: 10.6}
+  - {supply: 32.9, return: 29, dew_point: 10.6}
+  - {supply: 33.3, return: 28.6, dew_point: 10.6}
+  - {supply: 33, return: 27.8, dew_point: 10.6}
+```
