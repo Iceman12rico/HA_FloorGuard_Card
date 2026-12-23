@@ -57,14 +57,34 @@ ha-icon {--mdc-icon-size:1.12em}
 .grid:after {content:""; position:absolute; inset:auto 0 0; height:2.55em; background:linear-gradient(110deg,#11343e,#10292f); border-radius:10px; z-index:-1}
 section {min-width:0; grid-template-columns:minmax(0,1fr); display:grid; text-align:center; grid-template-rows:3em 2em 3.6em 2em 3.6em 3em 2.55em}
 .name {align-self:center; color:#c0d0dd; font-size:.9em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 3px}
-.bar {position:relative; align-self:center; height:1.25em; background:linear-gradient(#455c72,#d1dfed 15%,#8096ab 32%,#25364a 38%,var(--tone) 42% 55%,#2c435a 60%,#6f859c 85%,#263849)}
-.hot {--tone:#ff9979; --x:30%}
-.cold {--tone:#78c8ff; --x:70%}
+/* Each rail is one continuous run. The two vertical branches per loop
+   sit behind the rails, so a supply crossing never tees into the return. */
+.bar {position:relative; align-self:center; height:1.25em}
+.hot {--tone:#ff9979; --water:#ff614d; --x:30%}
+.cold {--tone:#78c8ff; --water:#42baff; --x:70%; --pipe:7.7em}
+.rail {position:absolute; left:0; width:calc(100% * var(--n) + 10px); height:100%;
+ z-index:1; pointer-events:none; border-radius:.63em 0 0 .63em;
+ background:linear-gradient(#455c72,#d1dfed 15%,#8096ab 32%,#25364a 38% 62%,#6f859c 85%,#263849);
+ box-shadow:inset 2px 0 2px #d4e4f7,0 2px 4px #07111f}
+.rail:before {content:""; position:absolute; inset:37% 0 37% .45em; border-radius:1em 0 0 1em;
+ background:linear-gradient(90deg,transparent 65%,#ffffffcc 84%,transparent 100%) 0 0 / 4em 100% repeat-x,var(--water)}
+.rail:after {content:""; position:absolute; left:1.1em; top:-5%; height:110%; width:.34em;
+ border-inline:1px solid #26384a; background:linear-gradient(#628199,#d3e2ef,#42566a)}
 .bar:before,.bar:after {content:""; position:absolute; left:var(--x); transform:translateX(-50%)}
-.bar:before {width:1.12em; height:.72em; bottom:100%; border-radius:4px 4px 0 0; background:var(--tone); box-shadow:inset 0 -.3em #9db1c1}
-.bar:after {width:.6em; top:100%; height:var(--pipe,12.7em); z-index:-2;
- background:linear-gradient(90deg,#415567,#95adbf 16%,var(--tone) 42% 60%,#586e86 86%,#25354a); box-shadow:0 0 .65em color-mix(in srgb,var(--tone) 18%,transparent); border-top:.6em solid #a2b5c3}
-.cold.bar {--pipe:7.1em}
+.bar:before {width:1.12em; height:.72em; bottom:100%; border-radius:4px 4px 0 0; background:var(--water); box-shadow:inset 0 -.3em #9db1c1}
+.bar:after {width:.78em; top:50%; height:calc(var(--pipe,13.3em) + .625em); z-index:-2;
+ background:linear-gradient(90deg,#415567,#95adbf 12%,transparent 25% 75%,#586e86 88%,#25354a),
+ linear-gradient(transparent 62%,#ffffffdb 83%,transparent) 0 0 / 100% 3em repeat-y,var(--water);
+ box-shadow:0 0 .55em color-mix(in srgb,var(--water) 22%,transparent)}
+.joint {position:absolute; left:var(--x); top:100%; transform:translateX(-50%); height:.55em; width:1.08em;
+ border-radius:2px; background:linear-gradient(90deg,#52697d,#d1dfed 24%,#697f94 33% 67%,#bccbd7 80%,#45596a)}
+@keyframes along {to {background-position:-4em 0}}
+@keyframes down {to {background-position:0 0,0 3em}}
+@media (prefers-reduced-motion:no-preference) {
+ .rail:before {animation:along 2.8s linear infinite}
+ .bar:after {animation:down 2.1s linear infinite}
+ .cold .rail:before,.cold.bar:after {animation-direction:reverse}
+}
 .value {place-self:center; color:var(--tone); background:#122133; border:1px solid color-mix(in srgb,var(--tone) 50%,transparent);
  box-shadow:0 0 1em color-mix(in srgb,var(--tone) 12%,transparent),inset 0 0 .8em color-mix(in srgb,var(--tone) 9%,transparent);
  font-weight:600; position:relative; border-radius:7px; padding:.3em .35em;
@@ -94,8 +114,9 @@ class FloorGuard extends HTMLElement {
     this.fields = climate.map((k,i) => [this.shadowRoot.querySelectorAll(".metric span")[i],config[k],i]);
     config.circuits.forEach((c,i) => {
       const col = document.createElement("section");
-      col.innerHTML = `<div class="name"></div><div class="bar hot"></div><div class="value hot"></div>
-        <div class="bar cold"></div><div class="value cold"></div><div class="dew"><ha-icon icon="mdi:water-thermometer-outline"></ha-icon> <span></span></div>`;
+      const fittings = '<i class="joint"></i>' + (i === 0 ? '<i class="rail"></i>' : '');
+      col.innerHTML = `<div class="name"></div><div class="bar hot">${fittings}</div><div class="value hot"></div>
+        <div class="bar cold">${fittings}</div><div class="value cold"></div><div class="dew"><ha-icon icon="mdi:water-thermometer-outline"></ha-icon> <span></span></div>`;
       const title = col.querySelector(".name");
       title.textContent = title.title = String(c.name ?? "").trim() || number(i);
       col.tabIndex = 0;
@@ -309,4 +330,4 @@ const metadata = {
 const existing = cards.findIndex(item => item?.type === cardType);
 if (existing < 0) cards.push(metadata);
 else cards[existing] = metadata;
-console.info("[FloorGuard 0.2.0] Card and editor registered");
+console.info("[FloorGuard 0.2.1] Card and editor registered");
