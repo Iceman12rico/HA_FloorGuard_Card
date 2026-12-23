@@ -77,3 +77,34 @@ assert.equal(auto.result.circuits[0].supply,"sensor.custom");
 assert.equal(auto.result.circuits[0].return,"sensor.other_return_1");
 assert.equal(auto.result.pressure,undefined);
 console.log("Passed device discovery, ambiguity and override checks");
+
+// Picker and manual YAML must work even before any device is available.
+assert.equal(window.customCards.length,1);
+assert.equal(window.customCards[0].name,"FloorGuard");
+assert.equal(window.customCards[0].preview,false);
+const bare = { type: "custom:floorguard-card" };
+const blank = new Card();
+blank.setConfig(Object.freeze(bare));
+assert.equal(blank.fields.length,18);
+assert.equal(blank.fields[0][0].textContent,"—");
+const blankEditor = Card.getConfigElement();
+blankEditor.hass = hass;
+blankEditor.setConfig(bare);
+assert.equal(blankEditor.config.circuits.length,5);
+assert.notEqual(blankEditor.config.circuits[0],blankEditor.config.circuits[1]);
+function reloadModule(){
+  delete require.cache[require.resolve("./floorguard-card.js")];
+  require("./floorguard-card.js");
+}
+customElements.define = (key,value) => {
+  assert.ok(!registry.has(key), "Duplicate definition: "+key);
+  registry.set(key,value);
+};
+window.customCards = [];
+reloadModule();
+assert.equal(window.customCards[0].type,"floorguard-card");
+registry.delete("floorguard-card");
+reloadModule();
+assert.ok(registry.has("floorguard-card"));
+assert.equal(window.customCards.length,1);
+console.log("Passed registration, picker and bare YAML checks");
