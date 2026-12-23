@@ -9,6 +9,9 @@ const language = hass => hass?.language?.startsWith("de") ? "de" : "en";
 const number = i => String(i + 1).padStart(2, "0");
 const defaults = () => ({ type: "custom:floorguard-card", circuits: Array.from({length: 5}, () => ({})) });
 function validate(config) {
+  if (config && typeof config === "object" && config.circuits === undefined) {
+    return { ...config, circuits: defaults().circuits };
+  }
   const list = config?.circuits;
   if (!Array.isArray(list) || list.length < 2 || list.length > 12 ||
       list.some(c => !c || typeof c !== "object" || Array.isArray(c))) {
@@ -61,7 +64,8 @@ class FloorGuard extends HTMLElement {
   constructor() { super(); this.attachShadow({mode:"open"}); }
   getCardSize() { return 7; }
   setConfig(config) {
-    this.config = validate(config);
+    config = validate(config);
+    this.config = config;
     this.shadowRoot.innerHTML = `<style>${style}</style><ha-card>
       <header><strong>FloorGuard</strong>${["thermometer","water-percent","gauge"].map(icon =>
         `<span class="metric"><ha-icon icon="mdi:${icon}"></ha-icon><span></span></span>`).join("")}</header>
@@ -131,7 +135,7 @@ function discover(hass, device) {
 class FloorGuardEditor extends HTMLElement {
   constructor() { super(); this.attachShadow({mode:"open"}); }
   setConfig(config) {
-    validate(config);
+    config = validate(config);
     if (JSON.stringify(this.config) === JSON.stringify(config)) return;
     this.config = structuredClone(config);
     this.draw();
@@ -257,9 +261,20 @@ class FloorGuardEditor extends HTMLElement {
     });
   }
 }
-if (!customElements.get("floorguard-card")) {
-  customElements.define("floorguard-editor",FloorGuardEditor);
-  customElements.define("floorguard-card",FloorGuard);
-  (window.customCards ||= []).push({type:"floorguard-card", name:"FloorGuard", preview:true,
-    description:"Underfloor heating manifold · 2–12 circuits"});
+// The chooser can show a named entry before any sensors have been assigned.
+const cardType = "floorguard-card";
+if (!customElements.get(cardType)) customElements.define(cardType, FloorGuard);
+if (!customElements.get("floorguard-editor")) {
+  customElements.define("floorguard-editor", FloorGuardEditor);
 }
+const cards = window.customCards = window.customCards || [];
+const metadata = {
+  type: cardType,
+  name: "FloorGuard",
+  preview: false,
+  description: "Underfloor heating manifold · 2–12 circuits"
+};
+const existing = cards.findIndex(item => item?.type === cardType);
+if (existing < 0) cards.push(metadata);
+else cards[existing] = metadata;
+console.info("[FloorGuard 0.1.1] Card and editor registered");
