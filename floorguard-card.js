@@ -1,9 +1,10 @@
 // FloorGuard • standalone Home Assistant dashboard module
-const climate = ["temperature", "humidity", "pressure"];
-const readings = ["supply", "return", "dew_point"];
+// All circuits share the room air, so there is one dew point. Each circuit shows its margin to it.
+const climate = ["temperature", "humidity", "pressure", "dew_point"];
+const readings = ["supply", "return", "dew_point_margin"];
 const labels = {
-  en: ["Room temperature", "Humidity", "Pressure", "Supply", "Return", "Dew point", "Circuits", "Name", "Circuit"],
-  de: ["Raumtemperatur", "Luftfeuchte", "Luftdruck", "Vorlauf", "Rücklauf", "Taupunkt", "Heizkreise", "Name", "Heizkreis"]
+  en: ["Room temperature", "Humidity", "Pressure", "Dew point", "Supply", "Return", "Dew point margin", "Circuits", "Name", "Circuit"],
+  de: ["Raumtemperatur", "Luftfeuchte", "Luftdruck", "Taupunkt", "Vorlauf", "Rücklauf", "Taupunktabstand", "Heizkreise", "Name", "Heizkreis"]
 };
 const language = hass => hass?.language?.startsWith("de") ? "de" : "en";
 const number = i => String(i + 1).padStart(2, "0");
@@ -29,7 +30,7 @@ function fixedValue(value) {
 function format(hass, id, index) {
   const fixed = fixedValue(id);
   if (fixed !== null) {
-    const unit = index === 1 ? "%" : index === 2 ? "hPa" : "°C";
+    const unit = index === 1 ? "%" : index === 2 ? "hPa" : index === 6 ? "K" : "°C";
     return fixed.toLocaleString(language(hass), {useGrouping:false}) + " " + unit + "*";
   }
   const entity = hass?.states?.[id];
@@ -49,6 +50,7 @@ header {justify-content:space-between; flex-wrap:wrap; padding:6px 0 15px;
 strong {font-size:1.35em; font-weight:500}
 ha-icon {--mdc-icon-size:1.12em}
 .metric:nth-child(3) ha-icon {color:#64bafa}
+.metric:nth-child(5) ha-icon {color:#82ddc9}
 .scroll {overflow-x:auto}
 .grid {box-sizing:border-box; position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(var(--n),1fr);
  font-variant-numeric:tabular-nums; font-size:clamp(13px,2.6cqw,20px); padding:0 10px}
@@ -105,7 +107,7 @@ class FloorGuard extends HTMLElement {
     config = validate(config);
     this.config = config;
     this.shadowRoot.innerHTML = `<style>${style}</style><ha-card>
-      <header><strong>FloorGuard</strong>${["thermometer","water-percent","gauge"].map(icon =>
+      <header><strong>FloorGuard</strong>${["thermometer","water-percent","gauge","water-thermometer-outline"].map(icon =>
         `<span class="metric"><ha-icon icon="mdi:${icon}"></ha-icon><span></span></span>`).join("")}</header>
       <div class="scroll"><div class="grid"></div></div></ha-card>`;
     const grid = this.shadowRoot.querySelector(".grid");
@@ -116,13 +118,13 @@ class FloorGuard extends HTMLElement {
       const col = document.createElement("section");
       const fittings = '<i class="joint"></i>' + (i === 0 ? '<i class="rail"></i>' : '');
       col.innerHTML = `<div class="name"></div><div class="bar hot">${fittings}</div><div class="value hot"></div>
-        <div class="bar cold">${fittings}</div><div class="value cold"></div><div class="dew"><ha-icon icon="mdi:water-thermometer-outline"></ha-icon> <span></span></div>`;
+        <div class="bar cold">${fittings}</div><div class="value cold"></div><div class="dew"><ha-icon icon="mdi:delta"></ha-icon> <span></span></div>`;
       const title = col.querySelector(".name");
       title.textContent = title.title = String(c.name ?? "").trim() || number(i);
       col.tabIndex = 0;
       col.setAttribute("aria-label", title.textContent);
       grid.append(col);
-      col.querySelectorAll(".value,.dew span").forEach((el,j) => this.fields.push([el,c[readings[j]],j+3]));
+      col.querySelectorAll(".value,.dew span").forEach((el,j) => this.fields.push([el,c[readings[j]],j+climate.length]));
     });
     this.refresh();
   }
@@ -151,6 +153,8 @@ function discover(hass, device) {
   const candidates = new Map();
   const roles = {supply:"supply",vorlauf:"supply",return:"return",ruecklauf:"return",
     rucklauf:"return",dew_point:"dew_point",dewpoint:"dew_point",taupunkt:"dew_point",
+    dew_point_margin:"dew_point_margin",dewpoint_margin:"dew_point_margin",
+    taupunkt_abstand:"dew_point_margin",taupunktabstand:"dew_point_margin",
     temperature:"temperature",temperatur:"temperature",humidity:"humidity",
     luftfeuchte:"humidity",luftfeuchtigkeit:"humidity",pressure:"pressure",luftdruck:"pressure"};
   for (const [id,entry] of Object.entries(hass.entities || {})) {
@@ -162,8 +166,12 @@ function discover(hass, device) {
       const key = raw.toLowerCase().replaceAll("ü","ue").replace(/[^a-z0-9]+/g,"_").replace(/_+$/,"");
       const room = key.match(/(?:^|_)(?:room|ambient|raum)_?(temperature|temperatur|humidity|luftfeuchte|luftfeuchtigkeit|pressure|luftdruck)$/);
       if (room) matches.add(roles[room[1]]);
-      const role = "(supply|return|vorlauf|ruecklauf|rucklauf|dew_point|dewpoint|taupunkt)";
+      const role = "(supply|return|vorlauf|ruecklauf|rucklauf|dew_point_margin|dewpoint_margin|taupunkt_?abstand)";
       const prefix = "(?:^|_)(?:(?:circuit|kreis|heizkreis|loop)_?)?";
+      // The room dew point has no circuit number, readings of single circuits are ignored
+      const dew = "(?:dew_point|dewpoint|taupunkt)$";
+      if (new RegExp("(?:^|_)"+dew).test(key) &&
+          !new RegExp(prefix+"(?:0?[1-9]|1[0-2])_"+dew).test(key)) matches.add("dew_point");
       const left = key.match(new RegExp(prefix+"(0?[1-9]|1[0-2])_"+role+"(?:_temperature)?$"));
       const right = key.match(new RegExp(prefix+role+"(?:_temperature)?_(0?[1-9]|1[0-2])$"));
       if (left) matches.add(Number(left[1])+"."+roles[left[2]]);
@@ -223,8 +231,8 @@ class FloorGuardEditor extends HTMLElement {
     };
     const de = language(this._hass) === "de";
     const hint = document.createElement("small");
-    hint.textContent = de ? "* Testwert statt Entität eingeben (°C, %, hPa). Zum Beenden ersetzen oder löschen." :
-      "* Enter a test number instead of an entity (°C, %, hPa). Replace or clear to end the test.";
+    hint.textContent = de ? "* Testwert statt Entität eingeben (°C, %, hPa, K). Zum Beenden ersetzen oder löschen." :
+      "* Enter a test number instead of an entity (°C, %, hPa, K). Replace or clear to end the test.";
 
     const picker = field(root,de ? "Gerät" : "Device","select");
     picker.add(new Option(de ? "Manuell" : "Manual",""));
@@ -275,7 +283,7 @@ class FloorGuardEditor extends HTMLElement {
         assigned+" automatically matched. Review assignments and fill any gaps.";
       root.append(note);
     }
-    const count = field(root,words[6],"select");
+    const count = field(root,words[7],"select");
     for (let i=2;i<=12;i++) count.add(new Option(String(i),String(i)));
     const circuits = this.config.circuits;
     count.value = circuits.length;
@@ -306,11 +314,11 @@ class FloorGuardEditor extends HTMLElement {
     circuits.forEach((c,i) => {
       const panel = document.createElement("details");
       const summary = document.createElement("summary");
-      summary.textContent = words[8] + " " + number(i);
+      summary.textContent = words[9] + " " + number(i);
       panel.append(summary);
       root.append(panel);
-      bind(panel,c,"name",words[7],number(i));
-      readings.forEach((key,j) => bind(panel,c,key,words[j+3]));
+      bind(panel,c,"name",words[8],number(i));
+      readings.forEach((key,j) => bind(panel,c,key,words[j+climate.length]));
     });
   }
 }
@@ -330,4 +338,4 @@ const metadata = {
 const existing = cards.findIndex(item => item?.type === cardType);
 if (existing < 0) cards.push(metadata);
 else cards[existing] = metadata;
-console.info("[FloorGuard 0.2.1] Card and editor registered");
+console.info("[FloorGuard 0.3.0] Card and editor registered");

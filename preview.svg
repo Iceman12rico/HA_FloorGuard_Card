@@ -33,11 +33,13 @@
 <rect x="30" y="33" width="5" height="12" rx="2" fill="#ff9979" stroke="none"/>
 <rect x="30" y="47" width="5" height="12" rx="2" fill="#78c8ff" stroke="none"/>
 <text x="136" y="57" fill="#ecf5ff" font-size="32">FloorGuard</text>
-<text x="432" y="55" fill="#ecf5ff" font-size="21">21.5 °C</text>
-<text x="633" y="55" fill="#ecf5ff" font-size="21">50 %</text>
-<text x="846" y="55" fill="#ecf5ff" font-size="21">1013 hPa</text>
-<g fill="none" stroke="#baddf5" stroke-width="3"><path d="M351 49v-15a4 4 0 0 1 8 0v15a7 7 0 1 1-8 0Z"/><path d="M758 55a15 15 0 1 1 26 0M771 48l8-8"/></g>
-<path transform="translate(574 46)" fill="#64bafa" d="M0 -12Q-9 -1 -9 3a9 9 0 1 0 18 0Q9 -1 0 -12"/>
+<text x="372" y="55" fill="#ecf5ff" font-size="21">21.5 °C</text>
+<text x="538" y="55" fill="#ecf5ff" font-size="21">50 %</text>
+<text x="696" y="55" fill="#ecf5ff" font-size="21">1013 hPa</text>
+<text x="878" y="55" fill="#ecf5ff" font-size="21">10.6 °C</text>
+<g fill="none" stroke="#baddf5" stroke-width="3"><path transform="translate(-60)" d="M351 49v-15a4 4 0 0 1 8 0v15a7 7 0 1 1-8 0Z"/><path transform="translate(-150)" d="M758 55a15 15 0 1 1 26 0M771 48l8-8"/></g>
+<path transform="translate(490 46)" fill="#64bafa" d="M0 -12Q-9 -1 -9 3a9 9 0 1 0 18 0Q9 -1 0 -12"/>
+<path transform="translate(815 46)" fill="#82ddc9" d="M0 -12Q-9 -1 -9 3a9 9 0 1 0 18 0Q9 -1 0 -12"/>
 <rect x="28" y="85" width="904" height="1" rx="0" fill="#384b60" stroke="none"/>
 <rect x="24" y="108" width="912" height="326" rx="12" fill="url(#case)" stroke="#52687d"/>
 <rect x="24" y="482" width="912" height="54" rx="12" fill="#113039" stroke="none"/>
@@ -52,8 +54,8 @@
 <rect x="153" y="313" width="20" height="13" rx="3" fill="#9cb3c7" stroke="none"/>
 <rect x="151" y="275" width="24" height="16" rx="4" fill="#78c8ff" stroke="none"/>
 <rect x="148" y="282" width="30" height="8" rx="2" fill="#92a9be" stroke="none"/>
-<path transform="translate(76 508)" fill="#82ddc9" d="M0 -12Q-9 -1 -9 3a9 9 0 1 0 18 0Q9 -1 0 -12"/>
-<text x="142" y="516" fill="#82ddc9" font-size="19">10.6 °C</text>
+<path transform="translate(76 508)" fill="none" stroke="#82ddc9" stroke-width="3" stroke-linejoin="round" d="M0 -9L10 9H-10Z"/>
+<text x="142" y="516" fill="#82ddc9" font-size="19">17.5 K</text>
 <text x="304" y="146" fill="#c0d0dd" font-size="19">Kitchen</text>
 <rect x="261" y="190" width="16" height="268" rx="0" fill="url(#p0)" stroke="none"/>
 <rect x="265" y="190" width="8" height="268" rx="0" fill="#ff614d" stroke="none"/>
@@ -65,8 +67,8 @@
 <rect x="329" y="313" width="20" height="13" rx="3" fill="#9cb3c7" stroke="none"/>
 <rect x="327" y="275" width="24" height="16" rx="4" fill="#78c8ff" stroke="none"/>
 <rect x="324" y="282" width="30" height="8" rx="2" fill="#92a9be" stroke="none"/>
-<path transform="translate(252 508)" fill="#82ddc9" d="M0 -12Q-9 -1 -9 3a9 9 0 1 0 18 0Q9 -1 0 -12"/>
-<text x="318" y="516" fill="#82ddc9" font-size="19">10.6 °C</text>
+<path transform="translate(252 508)" fill="none" stroke="#82ddc9" stroke-width="3" stroke-linejoin="round" d="M0 -9L10 9H-10Z"/>
+<text x="318" y="516" fill="#82ddc9" font-size="19">16.7 K</text>
 <text x="480" y="146" fill="#c0d0dd" font-size="19">Bathroom</text>
 <rect x="437" y="190" width="16" height="268" rx="0" fill="url(#p0)" stroke="none"/>
 <rect x="441" y="190" width="8" height="268" rx="0" fill="#ff614d" stroke="none"/>
@@ -78,8 +80,8 @@
 <rect x="505" y="313" width="20" height="13" rx="3" fill="#9cb3c7" stroke="none"/>
 <rect x="503" y="275" width="24" height="16" rx="4" fill="#78c8ff" stroke="none"/>
 <rect x="500" y="282" width="30" height="8" rx="2" fill="#92a9be" stroke="none"/>
-<path transform="translate(428 508)" fill="#82ddc9" d="M0 -12Q-9 -1 -9 3a9 9 0 1 0 18 0Q9 -1 0 -12"/>
-<text x="494" y="516" fill="#82ddc9" font-size="19">10.6 °C</text>
+<path transform="translate(428 508)" fill="none" stroke="#82ddc9" stroke-width="3" stroke-linejoin="round" d="M0 -9L10 9H-10Z"/>
+<text x="494" y="516" fill="#82ddc9" font-size="19">18.4 K</text>
 <text x="656" y="146" fill="#c0d0dd" font-size="19">Office</text>
 <rect x="613" y="190" width="16" height="268" rx="0" fill="url(#p0)" stroke="none"/>
 <rect x="617" y="190" width="8" height="268" rx="0" fill="#ff614d" stroke="none"/>
@@ -91,8 +93,8 @@
 <rect x="681" y="313" width="20" height="13" rx="3" fill="#9cb3c7" stroke="none"/>
 <rect x="679" y="275" width="24" height="16" rx="4" fill="#78c8ff" stroke="none"/>
 <rect x="676" y="282" width="30" height="8" rx="2" fill="#92a9be" stroke="none"/>
-<path transform="translate(604 508)" fill="#82ddc9" d="M0 -12Q-9 -1 -9 3a9 9 0 1 0 18 0Q9 -1 0 -12"/>
-<text x="670" y="516" fill="#82ddc9" font-size="19">10.6 °C</text>
+<path transform="translate(604 508)" fill="none" stroke="#82ddc9" stroke-width="3" stroke-linejoin="round" d="M0 -9L10 9H-10Z"/>
+<text x="670" y="516" fill="#82ddc9" font-size="19">18.0 K</text>
 <text x="832" y="146" fill="#c0d0dd" font-size="19">Hall</text>
 <rect x="789" y="190" width="16" height="268" rx="0" fill="url(#p0)" stroke="none"/>
 <rect x="793" y="190" width="8" height="268" rx="0" fill="#ff614d" stroke="none"/>
@@ -104,8 +106,8 @@
 <rect x="857" y="313" width="20" height="13" rx="3" fill="#9cb3c7" stroke="none"/>
 <rect x="855" y="275" width="24" height="16" rx="4" fill="#78c8ff" stroke="none"/>
 <rect x="852" y="282" width="30" height="8" rx="2" fill="#92a9be" stroke="none"/>
-<path transform="translate(780 508)" fill="#82ddc9" d="M0 -12Q-9 -1 -9 3a9 9 0 1 0 18 0Q9 -1 0 -12"/>
-<text x="846" y="516" fill="#82ddc9" font-size="19">10.6 °C</text>
+<path transform="translate(780 508)" fill="none" stroke="#82ddc9" stroke-width="3" stroke-linejoin="round" d="M0 -9L10 9H-10Z"/>
+<text x="846" y="516" fill="#82ddc9" font-size="19">17.2 K</text>
 <rect x="34" y="177" width="902" height="26" rx="13" fill="url(#rail)" stroke="none"/>
 <rect x="920" y="177" width="16" height="26" rx="0" fill="url(#rail)" stroke="none"/>
 <rect x="43" y="187" width="893" height="6" rx="3" fill="#ff614d" stroke="none"/>
